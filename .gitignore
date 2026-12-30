@@ -1,0 +1,81 @@
+# Working directories: private backups, generated chunks, logs, extracted artifacts
+/work/
+/dist/
+/private/
+/tmp/
+/out/
+/backups/
+/backup/
+/dumps/
+/logs/
+
+# Firmware images, chunks, backups, binaries (never commit)
+*.bin
+*.ubi
+*.ubifs
+*.itb
+*.img
+*.sqfs
+*.squashfs
+*.nand
+*.kvol
+*.mtd
+*.dump
+*.bak
+*.orig
+*.zip
+*.gz
+*.tgz
+*.bz2
+*.xz
+*.7z
+*.rar
+*.tar
+*.iso
+
+# Exception: pinned public handoff helper binaries and OpenWrt kernel vendored
+# for offline recovery. These are not vendor firmware, per-unit dumps, or backups.
+!vendor/handoff/kit/desc_blob.bin
+!vendor/handoff/payload/pj_owrt2.bin
+!vendor/handoff/payload/pty_owrt2.ko
+!vendor/handoff/kit/owrt_Image
+
+# Logs and local verification output (curated evidence lives in docs/evidence/*.md)
+*.log
+*.pyc
+*.pyo
+__pycache__/
+
+# Credentials, keys, per-unit config
+*.key
+*.pem
+*.crt
+*.cer
+*.der
+*.csr
+*.p12
+*.pfx
+*.ppk
+*.jks
+*.keystore
+*.kdbx
+*.pub
+id_rsa*
+id_ed25519*
+known_hosts*
+authorized_keys
+wireless
+odcpe.conf
+.env
+.env.*
+/etc/
+secrets/
+credentials*
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

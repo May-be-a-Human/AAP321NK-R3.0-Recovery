@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+# kit/owrt_Image is intentionally vendored in this offline recovery repo.
+# It is ignored upstream because its hash depends on the OpenWrt build.
+identity/odcpe.conf
+# local-only extraction/backup artifacts (never commit)
+/ptyconsole.stock.ko
+/*.kvol.bin

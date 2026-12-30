@@ -1,0 +1,13 @@
+88e3954177b6451ee5d3a6a6a8af78f3  kit/idu_tool
+a627fc2bf0c10d4e42a2417f7fc51757  kit/idu_guard
+# hand-off DTBs (MAINLINE tree: ethernet@39c00000/39d00000 present, no vendor ess-switch/nss-dp
+# nodes; 448 MB /memory; LEDs colour-corrected 2026-12-17: GPIO12 blue:wan, GPIO10 red:lan):
+# slot B (ubi.mtd=rootfs_1) is the legacy/active-slot-A blob; slot A (ubi.mtd=rootfs) is for
+# active-slot-B units such as AAP321NK_R_3.0.  They differ only in that bootargs token.
+5beeb22c4fa76433116f94cbf91af5cf  kit/owrt_mem.dtb
+2a24e6293995ad92ec5e603e4a326ea6  kit/owrt_mem.slotA.dtb
+70efe97ba0dfd18960c73ca21f8ec72a  kit/desc_blob.bin
+9e30e1e8efef6d12a54ad823a6ac00be  payload/pty_owrt2.ko
+9dac9d90d46759fa39723b746fdc3b56  stock/handoff.sh
+# extracted per INSTALL.md phase 1 (not shipped, ~14 MB; hash depends on the build/slot):
+# <md5>  kit/owrt_Image
