@@ -41,17 +41,19 @@ returns; the new kernel brings up its own UART.
 ## What's where on flash
 | piece | location |
 |---|---|
-| Stock (signed) firmware | untouched **active** slot — always the fallback |
-| Our OpenWrt (squashfs + ubifs overlay) | the **inactive** slot, selected by `stock/install.sh` (`A` or `B`): slot A (`mtd18`, mainline `rootfs`) on active-slot-B units such as `AAP321NK_R_3.0`; slot B (`mtd19`, mainline `rootfs_1`) on active-slot-A units |
+| Stock (signed) firmware | untouched **slot B = `mtd19`** (Stock OS, stock label `rootfs`) — always the fallback; never write it |
+| Our OpenWrt (squashfs + ubifs overlay) | **slot A = `mtd18`** (stock label while running stock: `rootfs_1`; mainline DTB label: `rootfs`). Flash the factory image to `/dev/mtd18` only, then install with `stock/install.sh /tmp A` |
 | The kit (`idu_tool`, `idu_guard`, `owrt_Image`, `owrt_mem.dtb`, `desc_blob.bin`, `pty_owrt2.ko`, hook) | stock side, `/opt/iduhandoff` (`mtd22`) |
 | Hand-off state (`handoff.*`, `rootkeep.*`, `sysupgrade.tgz`, optional `odcpe.conf`) | vendor `cfg` volume (`mtd15`), mounted `/configs` on stock and `/mnt/cfg` when attached from mainline |
 | Per-unit stock root password | `/configs/rootkeep.pw` (0600), written from `ROOTKEEP_PW`; never committed |
 
-`owrt_mem.dtb` is a mainline DTB with `/memory` widened to 448 MB and the full command line
-merged into `/chosen`: `ubi.mtd=rootfs_1` for slot B (shipped as `kit/owrt_mem.dtb`) or
-`ubi.mtd=rootfs` for slot A (shipped as `kit/owrt_mem.slotA.dtb`).  The installer copies the
-selected one to `/opt/iduhandoff/owrt_mem.dtb`; stock's own `/proc/mtd` labels can be reversed
-from the DTB's labels on active-slot-B units, so always select by slot/mtd index.
+`owrt_mem.dtb` is the mainline slot-A DTB (`kit/owrt_mem.slotA.dtb`) with `/memory` widened to
+448 MB and the full command line merged into `/chosen`, including `ubi.mtd=rootfs` (slot A /
+`mtd18`). `stock/install.sh /tmp A` copies it to `/opt/iduhandoff/owrt_mem.dtb`. Stock's own
+`/proc/mtd` labels the active slot `rootfs` (`mtd18 rootfs_1`, `mtd19 rootfs` while stock is
+running), which is reversed from the mainline DTB labels (`mtd18 rootfs`, `mtd19 rootfs_1`), so
+always select by MTD number and never by label alone. See
+[FLASH-MAP.md](FLASH-MAP.md) for the exact flash target and geometry.
 
 ## Why it self-sustains and can't brick-loop
 Every time our OpenWrt boots, an `S00` service bumps a counter `/configs/handoff.ack` in the

@@ -1,4 +1,6 @@
-/* kit/owrt_mem.dts — REFERENCE DUMP of the shipped kit/owrt_mem.dtb (slot B: ubi.mtd=rootfs_1).
+/* kit/owrt_mem.dts — REFERENCE DUMP of the legacy kit/owrt_mem.dtb (slot B: ubi.mtd=rootfs_1).
+ * AAP321NK_R_3.0 must use the shipped slot-A blob kit/owrt_mem.slotA.dtb (ubi.mtd=rootfs, boots
+ * mtd18); never install the legacy slot-B blob on this unit.
  * Base dump regenerated 2026-09-24 from the DTB the bench boots (md5 25788e43ac5bf3e1f62b84a7b0ebc047).
  * LED colours corrected 2026-12-17 (patched in place in the binary blob, not recompiled):
  *   GPIO 12 power-ppp  -> power-blue (<3>) = physical blue, stock MESH_B / led_pwr_ppp -> sysfs blue:wan

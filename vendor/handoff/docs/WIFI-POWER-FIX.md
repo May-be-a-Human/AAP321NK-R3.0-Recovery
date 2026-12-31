@@ -1,9 +1,18 @@
 # WiFi TX-power fix — "the signal is almost dead"
 
-**Applies to:** AAP321NK units running the mainline OpenWrt image.
+**Applies to:** AAP321NK units running **previous mainline OpenWrt builds (pre-v1.1, e.g.
+`r0-106ddcc`)** or any unit where the automatic first-boot installer did not run/failed.
+
+> **Release v1.1 and later (`r0-ee41c9d`+): automatic.** The image runs
+> `S09aap321nk-wifi-bdf` on the first mainline boot and installs the vendor board files from
+> Stock's read-only `wifi_fw` volume before `ath11k` loads — no manual copy and no extra reboot
+> are required. Verify with the checks in the
+> [README two-methods section](../README.md#first-boot-wifi-and-handoff-ack-two-methods); use the
+> manual procedure below only for previous builds or as a fallback.
+
 **Symptom:** WiFi range is far worse than the stock firmware. 5 GHz especially — a phone a few
 metres away sees a nearly dead signal, even with the AP set to its maximum transmit power.
-**Cause:** our image ships the **generic upstream WiFi board files**, which clamp the radios'
+**Cause:** previous images ship the **generic upstream WiFi board files**, which clamp the radios'
 power. It is not your configuration, and no `txpower` setting can override it.
 **Fix time:** about 3 minutes, plus one reboot.
 
@@ -31,14 +40,16 @@ If an interface is missing, that radio is still disabled — enable it and retry
 ssh "$UNIT" 'uci set wireless.radio1.disabled=0; uci set wireless.default_radio1.disabled=0; uci commit wireless; wifi reload'
 ```
 
-> The stock image ships both radios **disabled**, so on a fresh install there is no WiFi at all
-> until you turn it on. That is expected, and separate from this bug.
+> On previous builds both radios may ship **disabled**, so on a fresh install there is no WiFi at
+> all until you turn it on. That is expected, and separate from this bug. Release v1.1+ applies
+> its first-boot wireless defaults automatically at `S98aap321nk-wifi-init`.
 
-## 2. Apply the fix
+## 2. Apply the fix (previous builds / manual fallback)
 
 The vendor's proper board files are still on your unit, inside the **stock firmware's `wifi_fw`
-volume on the other slot**. The script pulls them from there and installs them — it does not
-download anything, and it does not need the internet.
+volume on `mtd19` (Stock OS, slot B)**. The script only reads that stock volume and installs the
+board files on the mainline side; it never writes `mtd19` or `mtd18`. It does not download
+anything, and it does not need the internet.
 
 ```sh
 UNIT=root@<unit-ip>

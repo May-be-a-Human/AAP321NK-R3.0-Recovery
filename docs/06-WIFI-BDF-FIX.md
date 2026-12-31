@@ -1,10 +1,10 @@
 # 6. Wi-Fi TX-power / BDF fix
 
-**Applies to:** AAP321NK running the mainline OpenWrt image, on **any** slot layout. On this active-slot-B unit it runs from mainline OpenWrt on slot A (`mtd18`), while the vendor `wifi_fw` volume lives in the restored stock slot B (`mtd19`, visible from mainline as `rootfs_1`).
+**Applies to:** AAP321NK running **previous mainline OpenWrt builds (pre-v1.1, including the vendored `r0-c2c86ed` kernel)** or any unit where the automatic first-boot install did not run/fail. On **Release v1.1 and later (`r0-ee41c9d`+)**, `S09aap321nk-wifi-bdf` installs the vendor board files automatically on the first mainline boot before `ath11k` loads — no manual script and no extra reboot are required; verify with the checks in [Handoff verification §5.2](05-HANDOFF-VERIFY.md#52-verify-the-running-handoff-from-mainline-openwrt) and the pinned [handoff README — two methods](../vendor/handoff/README.md#first-boot-wifi-and-handoff-ack-two-methods). On this active-slot-B unit the manual fix (when needed) runs from mainline OpenWrt on slot A (`mtd18`), while the vendor `wifi_fw` volume lives in the restored stock slot B (`mtd19`, visible from mainline as `rootfs_1`).
 
 **Symptom:** Wi-Fi range is far weaker than stock. 5 GHz is typically capped at **22 dBm** and 2.4 GHz at **27 dBm**, no matter what `txpower` is configured; attempts to set 30 dBm are accepted and silently clamped.
 
-**Cause:** the OpenWrt image ships the **generic upstream ath11k board files** (`board.bin` / `board-2.bin` from the `ath11k-firmware` package). Those files carry per-rate power/antenna limits for a generic board and clamp this board's radios.
+**Cause:** previous OpenWrt images ship the **generic upstream ath11k board files** (`board.bin` / `board-2.bin` from the `ath11k-firmware` package). Those files carry per-rate power/antenna limits for a generic board and clamp this board's radios.
 
 **What the fix does:** the vendor's own board data is still on the unit inside the stock firmware's `wifi_fw` UBI volume (on `mtd19`). Vendor firmware selects the files by name because both radios report board id `0xff`:
 
@@ -35,7 +35,7 @@ iwinfo phy0-ap0 info | grep -E 'Channel|Tx-Power'   # 2.4 GHz
 | 5 GHz = **22 dBm**, 2.4 GHz = **27 dBm** | generic board data is active — apply the fix |
 | 5 GHz = **30 dBm**, 2.4 GHz = **30 dBm** | vendor board data already active — nothing to do |
 
-If an interface is missing, that radio is disabled. The stock configuration ships **both radios disabled**, so a fresh OpenWrt overlay can have no Wi-Fi at all until enabled. Enable the 5 GHz radio if needed:
+If an interface is missing, that radio is disabled. Previous builds (including the vendored `r0-c2c86ed` kernel) can have **both radios disabled** on a fresh overlay, so there may be no Wi-Fi at all until enabled; Release v1.1+ applies its first-boot wireless defaults automatically at `S98aap321nk-wifi-init`. On a previous build, enable the 5 GHz radio if needed:
 
 ```sh
 uci set wireless.radio1.disabled=0
@@ -48,7 +48,7 @@ wifi reload
 
 ---
 
-## 6.2 Apply the fix
+## 6.2 Apply the fix (previous builds / manual fallback)
 
 From the repository root on the laptop:
 
@@ -133,7 +133,7 @@ Going from 22 dBm to 30 dBm on 5 GHz is +8 dB, about **6× the radiated power**;
 
 - **160 MHz on channel 36 is not broken, just slow to start.** A 160 MHz channel on ch36 spans ch36–64, which includes DFS channels 52–64. The AP must complete a ~60 s radar check; during that time it is silent (`Tx-Power: 0 dBm`, SSID not yet broadcast), then comes up at full power by itself. The verified unit uses **80 MHz on ch36**, which starts immediately.
 - **160 MHz on channel 149 and above is not allowed** (the regulatory database marks those channels `NO_160MHZ`). Selecting 160 MHz there leaves the radio silent. Use 80 MHz or a lower channel.
-- Stock ships both radios **disabled**; you must enable them and configure your own SSID/key privately. Do not commit `/etc/config/wireless`.
+- Previous builds may ship both radios **disabled** and require enabling them plus your own SSID/key privately; Release v1.1+ applies its first-boot wireless defaults automatically. Do not commit `/etc/config/wireless`.
 
 ---
 

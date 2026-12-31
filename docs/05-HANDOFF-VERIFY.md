@@ -2,7 +2,7 @@
 
 This unit keeps its **active stock OS in slot B (`mtd19`)** and runs **mainline OpenWrt from slot A (`mtd18`)** via the TrustZone monitor-boot handoff. Restoring `mtd19` does not change `mtd18` or the handoff files in `/opt/iduhandoff` (`mtd22`) and `/configs` (`mtd15`). After a clean stock boot, the existing armed handoff should launch mainline automatically.
 
-The handoff project is public: <https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff> (branch `AAP321NK-R3.0`, remote head verified 2026-12-30 as `379f97e3aee6301b731a2871124ddf1ccc358b21`). A pinned, credential-free copy is vendored offline in [`vendor/handoff/`](../vendor/handoff/PINNED-UPSTREAM.md), including the verified mainline `owrt_Image` from OpenWrt run `52484191854`. This page records the verification and the key slot-A-specific steps. Full install details live in the pinned [INSTALL-slotA.md](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/INSTALL-slotA.md).
+The handoff project is public: <https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff> (branch `AAP321NK-R3.0`, remote head verified 2026-12-31 as `3cdfc888460d0922eef3082228e5d64283eeb714`). A pinned, credential-free copy is vendored offline in [`vendor/handoff/`](../vendor/handoff/PINNED-UPSTREAM.md), including the verified pre-v1.1 mainline `owrt_Image` (`r0-c2c86ed`) from OpenWrt run `52484191854`. This page records the 2026-12-30 recovery verification and the key slot-A-specific steps. Full install details live in the pinned [INSTALL-slotA.md](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/INSTALL-slotA.md).
 
 ---
 
@@ -92,7 +92,7 @@ Expected on the verified unit (2026-12-30):
 | Overlay | `/dev/ubi0_2 on /overlay type ubifs` and `overlayfs:/overlay on /` |
 | `/opt` | `/dev/ubi1_0 on /opt type ubifs (rw,...)` |
 | Ack service | `/etc/init.d/handoff-ack` exists |
-| Wi-Fi TX power | `phy0-ap0` 30 dBm (2.4 GHz) and `phy1-ap0` 30 dBm (5 GHz) after the BDF fix |
+| Wi-Fi TX power | `phy0-ap0` 30 dBm (2.4 GHz) and `phy1-ap0` 30 dBm (5 GHz) after the BDF fix (automatic on Release v1.1+; manual on the recovered pre-v1.1 `r0-c2c86ed` build) |
 
 The DTB hash is the critical safety check: it pins the **slot-A** DTB whose `/chosen/bootargs` uses `ubi.mtd=rootfs`, pointing mainline at `mtd18`. The slot-B DTB (`kit/owrt_mem.dtb`, MD5 `5beeb22c4fa76433116f94cbf91af5cf`, SHA-256 `f417621148997dccac363d84d91c1e140485da4b3a4fa9d34b69765957a682cc`) uses `ubi.mtd=rootfs_1` and is **wrong for this unit**.
 
@@ -104,6 +104,8 @@ tail -30 /configs/handoff.log
 ```
 
 A healthy armed loop shows an ack count increasing each mainline boot (for example `handoff-ack: bumped to 32` in the verified session) and the stock hook re-arming because `ack > seen`.
+
+**Image version note:** the recovered unit ran the pre-v1.1 build `r0-c2c86ed` (historical workflow artifact named `AAP321NK-OpenWRT-v1.1`; not the GitHub Release `v1.1`). **Release v1.1 and later (`r0-ee41c9d`+)** bake in `S00handoff-ack` and install both vendor BDFs automatically at first boot via `S09aap321nk-wifi-bdf` before `ath11k` loads. On Release v1.1+, verify with `dmesg | grep -E 'handoff-ack|aap321nk-wifi-bdf|aap321nk-wifi-init'`, both `/etc/aap321nk-wifi-bdf.done` and `/etc/aap321nk-wifi-defaults-done`, both `board.bin` present and both `board-2.bin` absent; no manual `mainline/install.sh` (for ack), `wifi-bdf-fix.sh`, or extra reboot is required. Previous builds use the manual method below and in [Wi-Fi BDF fix](06-WIFI-BDF-FIX.md).
 
 ---
 
@@ -122,9 +124,9 @@ Steps:
    cd vendor/handoff
 
    # Alternative: upstream clone at the same commit
-   # git clone --branch AAP321NK-R3.0 https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff.git
+   # git clone --branch AAP321NK-R3.0 https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff.git
    # cd AAP321NK-R3.0-Handoff
-   # git checkout 379f97e3aee6301b731a2871124ddf1ccc358b21
+   # git checkout 3cdfc888460d0922eef3082228e5d64283eeb714
    ```
 
    ```sh
@@ -134,7 +136,7 @@ Steps:
    sha256sum kit/owrt_mem.slotA.dtb kit/owrt_Image tools/wifi-bdf-fix.sh
    # 4cbdadb766d8dddc455e0845cb6c013f608cae42538f3f846b1c44a527c1aaa4  kit/owrt_mem.slotA.dtb
    # ebff2a41b1b2b427cff69698f7a0949eba122cf18beedabdf76cc63753d902bc  kit/owrt_Image
-   # c370f252e22387aa1c9f12c29bb2b02f32def811f6043200913f986ce3b9146c  tools/wifi-bdf-fix.sh
+   # f519674920803d97bacf14258bde77804d30915eadab1034675853607c605b2f  tools/wifi-bdf-fix.sh
    cd ../..    # back to the repository root for step 2
    ```
 
@@ -165,14 +167,22 @@ Steps:
    ssh "$UNIT" 'sh /tmp/stock/fire-once.sh'
    ```
 
-   On mainline, install the ack writer once (from the repository root):
+   On mainline, handle the ack writer and WiFi BDFs according to the flashed image version:
 
-   ```sh
-   scp -O -r vendor/handoff/mainline "$UNIT":/tmp/
-   ssh "$UNIT" 'sh /tmp/mainline/install.sh /tmp'
-   ```
+   - **Vendored pre-v1.1 kernel (`r0-c2c86ed`) or any previous build:** install the ack writer once, then run the manual BDF script and reboot (from the repository root; see [Wi-Fi BDF fix](06-WIFI-BDF-FIX.md) for checks/rollback):
 
-5. Arm only after mainline works and the ack service is installed:
+     ```sh
+     scp -O -r vendor/handoff/mainline "$UNIT":/tmp/
+     ssh "$UNIT" 'sh /tmp/mainline/install.sh /tmp'
+     scp -O tools/wifi-bdf-fix.sh "$UNIT":/tmp/
+     ssh "$UNIT" 'sh /tmp/wifi-bdf-fix.sh'   # reads Stock mtd19 wifi_fw only
+     ssh "$UNIT" 'reboot'                    # required: board files load at radio probe
+     ```
+
+     The manual script attaches Stock's `wifi_fw` volume read-only and never writes `mtd18` or `mtd19`; its UBI/ubiblock cleanup now removes the correct `/dev/ubiX_Y` node on exit.
+   - **Release v1.1+ (`r0-ee41c9d`+):** `S00handoff-ack` and `S09aap321nk-wifi-bdf` are automatic; verify only. `mainline/install.sh` is optional (per-unit identity only) and no extra reboot is needed for BDF.
+
+5. Arm only after mainline works and the ack path is in place (baked in on Release v1.1+, installed by `mainline/install.sh` on previous builds):
 
    ```sh
    # From stock:
@@ -181,7 +191,7 @@ Steps:
 
    Then do a cold power cycle and confirm stock → handoff → mainline, twice if you want to prove the ack loop is self-sustaining.
 
-The full procedure, including first-time flashing of OpenWrt into slot A (`mtd18`) and per-unit ODCPE identity, is in the pinned [INSTALL-slotA.md](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/INSTALL-slotA.md). Do **not** flash `mtd18` from this stock-recovery runbook. Never use `kit/owrt_mem.dtb` (slot-B DTB) or argument `B` on this unit.
+The full procedure, including first-time flashing of OpenWrt into slot A (`mtd18`) and per-unit ODCPE identity, is in the pinned [INSTALL-slotA.md](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/INSTALL-slotA.md). Do **not** flash `mtd18` from this stock-recovery runbook. Never use `kit/owrt_mem.dtb` (slot-B DTB) or argument `B` on this unit.
 
 ### Safety notes for reinstall
 

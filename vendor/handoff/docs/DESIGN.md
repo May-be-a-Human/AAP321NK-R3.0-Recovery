@@ -68,9 +68,10 @@ Requirements outside the payload:
   original port DTB's 80 MB produced `Kernel panic - not syncing: System is deadlocked on memory`.
 * **The command line must be inside the DTB.**  `bootargs-append` is a U-Boot concept; the TZ
   path applies none of it, so `/chosen/bootargs` must already contain the full line including the
-  slot token — `ubi.mtd=rootfs_1 root=/dev/ubiblock0_1 rootfstype=squashfs rootwait …` for slot B
-  (`kit/owrt_mem.dtb`) or `ubi.mtd=rootfs …` for slot A (`kit/owrt_mem.slotA.dtb`, used on
-  active-slot-B units such as `AAP321NK_R_3.0`).
+  slot token. On `AAP321NK_R_3.0` the shipped DTB is `kit/owrt_mem.slotA.dtb`, whose bootargs use
+  `ubi.mtd=rootfs …` to boot mainline OpenWrt from slot A / `mtd18`. Stock's active slot B /
+  `mtd19` is never written; the mainline DTB's fixed labels (`mtd18` = `rootfs`, `mtd19` =
+  `rootfs_1`) are not the same as stock's labels.
 * **`/opt` must be readable when the hook runs**, and it is not mounted at S20 — hence the
   background waiter in `/etc/rc.local` that polls for `/opt/iduhandoff/handoff.sh`.
 

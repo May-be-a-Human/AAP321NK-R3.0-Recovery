@@ -8,8 +8,9 @@ result looks like a kernel Image.
 
 usage: extract-kernel.py <volume.bin> <out-Image> [--config config@NAME] [--list]
 
-  # dump the volume on the unit first (see INSTALL.md):
-  #   ubiattach -m 19 && dd if=/dev/ubi0_0 of=/tmp/slotb_kvol.bin bs=4096
+  # dump the mainline slot-A volume on the unit first (see INSTALL.md):
+  #   UBI=18 (mtd18 / slot A; never mtd19 Stock OS)
+  #   ubiattach -m 18, then dd the kernel volume to /tmp/slotA_kvol.bin (see INSTALL.md § Phase 1)
 """
 import gzip, hashlib, lzma, struct, sys, zlib
 

@@ -47,7 +47,7 @@ Either the handoff is disarmed or broken:
 - Check whether `/configs/handoff.off` exists (stock: `ls -l /configs/handoff.off`). If it exists, the unit is intentionally disarmed. Remove it to arm: `rm /configs/handoff.off; sync`.
 - Check `/configs/handoff.log`. A healthy armed boot contains `iduhandoff: handing off to mainline in 4s`; a failure logs an `AUTO-DISARM:` reason.
 - If `/configs/sysupgrade.tgz` is missing or 0 bytes, `/etc/rc.local` and the cron entry are not restored and the hook never runs. Re-run the stock-side `stock/install.sh /tmp A` from the handoff repository (see [Handoff verification](05-HANDOFF-VERIFY.md)).
-- See [Disarm / rollback](08-DISARM-ROLLBACK.md) and the upstream [RECOVERY.md](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/RECOVERY.md).
+- See [Disarm / rollback](08-DISARM-ROLLBACK.md) and the upstream [RECOVERY.md](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/RECOVERY.md).
 
 ### Bootloop: `Kernel image authentication failed` / `BUG: failure at board/qca/arm/common/cmd_bootqca.c:1005/do_boot_signedimg()!`
 
@@ -193,7 +193,7 @@ Check the **Switch 2 (WAN → LAN)** state first ([Ethernet port switching §12.
 
 ### `wifi-bdf-fix.sh` says `no 'wifi_fw' volume found`
 
-The stock slot's UBI with `wifi_fw` is missing or not attaching. Confirm mainline `/proc/mtd` shows `mtd19 "rootfs_1"` and stock slot is healthy (stock boot showed `ubi0: good PEBs: 800, bad PEBs: 0, corrupted PEBs: 0`). If `mtd19` is damaged, redo the stock recovery, then re-run the BDF fix. The script changes nothing when it cannot find the volume.
+This manual script is for **previous builds / fallback**; Release v1.1+ (`r0-ee41c9d`+) runs `S09aap321nk-wifi-bdf` automatically at first boot (check `dmesg | grep aap321nk-wifi-bdf` and `/etc/aap321nk-wifi-bdf.done`). For the manual script, the stock slot's UBI with `wifi_fw` is missing or not attaching. Confirm mainline `/proc/mtd` shows `mtd19 "rootfs_1"` and stock slot is healthy (stock boot showed `ubi0: good PEBs: 800, bad PEBs: 0, corrupted PEBs: 0`). If `mtd19` is damaged, redo the stock recovery, then re-run the BDF fix. The script changes nothing when it cannot find the volume.
 
 ### `iwinfo` still shows 22 dBm / 27 dBm after the script
 
@@ -203,7 +203,7 @@ The stock slot's UBI with `wifi_fw` is missing or not attaching. Confirm mainlin
 
 ### 5 GHz / 2.4 GHz interface is missing
 
-Both radios ship disabled by default. Enable radio(s) via UCI (not committed here) and `wifi reload`; then re-check `iwinfo`.
+Previous builds (including the vendored `r0-c2c86ed` kernel) may ship both radios disabled by default; enable radio(s) via UCI (not committed here) and `wifi reload`, then re-check `iwinfo`. Release v1.1+ (`r0-ee41c9d`+) applies its first-boot wireless defaults automatically at `S98aap321nk-wifi-init`; check `dmesg | grep aap321nk-wifi-init` and `/etc/aap321nk-wifi-defaults-done` if radios are still missing (the script may have scheduled one guarded retry reboot, marked by `/etc/aap321nk-wifi-rebooted`).
 
 ### Wi-Fi is silent for ~60 s on 5 GHz, or permanently silent on high channels
 

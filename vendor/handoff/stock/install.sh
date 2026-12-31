@@ -4,13 +4,13 @@
 #
 #   UNIT=root@<unit-ip>
 #   scp -O -r kit payload stock mainline "$UNIT":/tmp/    # from the host
-#   ssh "$UNIT" 'sh /tmp/stock/install.sh /tmp [A|B]'
+#   ssh "$UNIT" 'sh /tmp/stock/install.sh /tmp A'
 #
-# The second argument (or SLOT=A|B) selects the slot that holds OpenWrt:
-#   A -> kit/owrt_mem.slotA.dtb, ubi.mtd=rootfs   (mtd18 in the mainline DTB; active-B stock)
-#   B -> kit/owrt_mem.dtb,       ubi.mtd=rootfs_1 (mtd19 in the mainline DTB; default/legacy)
-# Without A|B the legacy behaviour is kept: whatever kit/owrt_mem.dtb contains is installed.
-# The selected DTB's slot token is checked and written to /opt/iduhandoff/slot.
+# AAP321NK_R_3.0 only: stock boots active slot B = mtd19 (Stock OS, never written);
+# mainline OpenWrt lives in slot A = mtd18. The slot argument (or SLOT=A) is REQUIRED:
+#   A -> kit/owrt_mem.slotA.dtb, ubi.mtd=rootfs (mtd18 in the mainline DTB)
+# Missing or B slot is rejected. The selected DTB's token is checked and written to
+# /opt/iduhandoff/slot as A.
 #
 # The hand-off is left DISARMED: arm it only after the mainline half is installed
 # (INSTALL.md phase 2 -> `rm /configs/handoff.off`).
@@ -25,21 +25,55 @@ C=/configs
 grep -qi 'ipq5018\|AAP321NK' /proc/device-tree/model 2>/dev/null || \
 	echo "note: /proc/device-tree/model does not look like an AAP321NK - continuing anyway"
 
-# Select the hand-off DTB.  The mainline DTB always labels mtd18 "rootfs" and mtd19
-# "rootfs_1"; stock's own /proc/mtd names depend on which slot is active, so never
-# choose by stock's partition name.
+# AAP321NK_R_3.0 layout gate: verify the running stock partition names and geometry before
+# changing anything.  Mainline OpenWrt belongs in slot A (mtd18); mtd19 is Stock OS and must
+# never be overwritten.  The mainline DTB always labels mtd18 "rootfs" and mtd19 "rootfs_1",
+# while stock labels the active B slot "rootfs" and inactive A slot "rootfs_1".
+mtd_label() {
+	awk -F'"' -v p="mtd$1:" 'index($1, p) == 1 { print $2; exit }' /proc/mtd 2>/dev/null
+}
+check_mtd() {
+	m=$1; want_off=$2; want_name=$3
+	off=$(cat "/sys/class/mtd/mtd$m/offset" 2>/dev/null || true)
+	size=$(cat "/sys/class/mtd/mtd$m/size" 2>/dev/null || true)
+	esz=$(cat "/sys/class/mtd/mtd$m/erasesize" 2>/dev/null || true)
+	name=$(cat "/sys/class/mtd/mtd$m/name" 2>/dev/null || true)
+	off=${off:-0x0}; size=${size:-0x0}; esz=${esz:-0x0}
+	if [ "$((off))" -ne "$((want_off))" ] || [ "$((size))" -ne "$((0x06400000))" ] || \
+	   [ "$((esz))" -ne "$((0x20000))" ] || [ "$name" != "$want_name" ]; then
+		echo "error: mtd$m geometry/label mismatch: offset=${off} size=${size} erasesize=${esz} name=${name:-?}" >&2
+		echo "       expected offset=$want_off size=0x6400000 erasesize=0x20000 name=$want_name" >&2
+		echo "       stop: do not write anything." >&2
+		exit 1
+	fi
+}
+[ "$(uname -m 2>/dev/null)" = "armv7l" ] || \
+	{ echo "error: run this installer while stock (armv7l, 5.4.213) is running, not mainline" >&2; exit 1; }
+[ "$(mtd_label 18)" = "rootfs_1" ] && [ "$(mtd_label 19)" = "rootfs" ] || {
+	echo "error: stock /proc/mtd must show mtd18 'rootfs_1' and mtd19 'rootfs' on AAP321NK_R_3.0" >&2
+	echo "       got: mtd18='$(mtd_label 18)' mtd19='$(mtd_label 19)' - stop and verify layout." >&2
+	exit 1
+}
+check_mtd 18 0x55c0000 rootfs_1
+check_mtd 19 0xb9c0000 rootfs
+
+# Select the slot-A hand-off DTB.  Never choose by stock's rootfs label.
 SLOT_REQ=""
-DTB_SRC="$SRC/kit/owrt_mem.dtb"
+DTB_SRC="$SRC/kit/owrt_mem.slotA.dtb"
 case "$SLOT_ARG" in
-	"") ;;
 	A|a|slotA|slot-a|slota)
 		SLOT_REQ=A
 		DTB_SRC="$SRC/kit/owrt_mem.slotA.dtb" ;;
+	"")
+		echo "error: slot argument is required: run 'sh stock/install.sh /tmp A'" >&2
+		echo "       AAP321NK_R_3.0: mainline OpenWrt is in slot A (mtd18); mtd19 is Stock OS." >&2
+		exit 1 ;;
 	B|b|slotB|slot-b|slotb)
-		SLOT_REQ=B
-		DTB_SRC="$SRC/kit/owrt_mem.dtb" ;;
+		echo "error: slot B is not valid for AAP321NK_R_3.0 (mtd19 is Stock OS; never write it)" >&2
+		echo "       use slot A: sh stock/install.sh /tmp A" >&2
+		exit 1 ;;
 	*)
-		echo "error: slot must be A or B (got '$SLOT_ARG')" >&2
+		echo "error: slot must be A for AAP321NK_R_3.0 (got '$SLOT_ARG')" >&2
 		exit 1 ;;
 esac
 [ -e "$DTB_SRC" ] || { echo "error: selected hand-off DTB is missing: $DTB_SRC" >&2; exit 1; }
@@ -76,7 +110,7 @@ grep -q 'power-ephy' "$K/owrt_mem.dtb" 2>/dev/null && bad="${bad:+$bad; }old LED
 if [ -n "$bad" ]; then
 	echo "error: owrt_mem.dtb is NOT a mainline LED-fixed DTB ($bad)" >&2
 	echo "       -> the hand-off would come up with NO Ethernet (only 'lo') or old LED names." >&2
-	echo "       -> use the shipped kit/owrt_mem.slotA.dtb (slot A) or kit/owrt_mem.dtb (slot B)." >&2
+	echo "       -> use the shipped kit/owrt_mem.slotA.dtb (slot A / mtd18)." >&2
 	exit 1
 fi
 
@@ -87,11 +121,10 @@ dtb_strings() {
 DTB_TOKEN=$(dtb_strings "$K/owrt_mem.dtb" | sed -n 's/.*ubi\.mtd=\(rootfs[_0-9]*\).*/\1/p' | head -1)
 case "$DTB_TOKEN" in
 	rootfs)   SLOT=A ;;
-	rootfs_1) SLOT=B ;;
-	*) echo "error: cannot read ubi.mtd=<slot> token from $K/owrt_mem.dtb" >&2; exit 1 ;;
+	*) echo "error: DTB token '${DTB_TOKEN:-?}' is not ubi.mtd=rootfs (slot A / mtd18)" >&2; exit 1 ;;
 esac
-if [ -n "$SLOT_REQ" ] && [ "$SLOT_REQ" != "$SLOT" ]; then
-	echo "error: requested slot $SLOT_REQ but the DTB token is '$DTB_TOKEN' (slot $SLOT)" >&2
+if [ "$SLOT_REQ" != "A" ] || [ "$SLOT" != "A" ]; then
+	echo "error: AAP321NK_R_3.0 requires slot A only (got request '$SLOT_REQ', token '$DTB_TOKEN')" >&2
 	exit 1
 fi
 echo "$SLOT" > "$K/slot"
@@ -207,5 +240,7 @@ md5sum "$K"/idu_tool "$K"/idu_guard "$K"/owrt_Image "$K"/owrt_mem.dtb "$K"/desc_
 echo
 echo "Next:"
 echo "  * phase 1 test ..... sh $SRC/stock/fire-once.sh"
-echo "  * then in MAINLINE . sh $SRC/mainline/install.sh $SRC"
+echo "  * then in MAINLINE (Release v1.1+: verify only; previous builds: ack + BDF)"
+echo "      v1.1+ (r0-ee41c9d+): automatic S00handoff-ack + S09 WiFi BDF - see README two methods"
+echo "      pre-v1.1: sh $SRC/mainline/install.sh $SRC && tools/wifi-bdf-fix.sh + reboot"
 echo "  * then arm ......... rm $C/handoff.off"

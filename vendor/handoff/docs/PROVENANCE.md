@@ -15,11 +15,11 @@ hardening/LED fixes described in the README.
 | `payload/pj_owrt2.s` / `.bin` | — / 164 B | cache-flush + SMC payload |
 | `payload/exitnop.s` | — | 8-byte `mov r0,#0; bx lr` exit stub |
 | `kit/desc_blob.bin` | `70efe97ba0dfd18960c73ca21f8ec72a` | 80-byte descriptor |
-| `kit/owrt_mem.dtb` (slot B) / `owrt_mem.slotA.dtb` (slot A) | `5beeb22c4fa76433116f94cbf91af5cf` / `2a24e6293995ad92ec5e603e4a326ea6` | **mainline** LED-fixed DTBs — 172 nodes, `ethernet@39c00000`/`ethernet@39d00000`, 448 MB `/memory`, merged `/chosen/bootargs`; the two differ **only** in `ubi.mtd=rootfs_1` vs `ubi.mtd=rootfs`.  LEDs: GPIO12 `power-blue` (color 3 = blue:wan), GPIO10 `power-red` (color 1 = red:lan); GPIO13 green / GPIO30 white unchanged.  `kit/owrt_mem.dts` is a **reference dump** of the slot-B blob — never recompile it (a stale/vendor-flavoured `.dts` gave a kernel with **no Ethernet**).  Base pre-LED blobs were `25788e43…` (slot B) / `1bd363de…` (slot A); the LED correction patched 10 bytes in place in each blob. |
+| `kit/owrt_mem.slotA.dtb` (used on `AAP321NK_R_3.0`; legacy `kit/owrt_mem.dtb` retained only as upstream reference) | `2a24e6293995ad92ec5e603e4a326ea6` / `5beeb22c4fa76433116f94cbf91af5cf` | **mainline** LED-fixed slot-A DTB — 172 nodes, `ethernet@39c00000`/`ethernet@39d00000`, 448 MB `/memory`, merged `/chosen/bootargs` with `ubi.mtd=rootfs` to boot `mtd18`. The legacy blob uses `ubi.mtd=rootfs_1` (slot B) and must not be installed on `AAP321NK_R_3.0`. LEDs: GPIO12 `power-blue` (color 3 = blue:wan), GPIO10 `power-red` (color 1 = red:lan); GPIO13 green / GPIO30 white unchanged. `kit/owrt_mem.dts` is a **reference dump** — never recompile it (a stale/vendor-flavoured `.dts` gave a kernel with **no Ethernet**). Base pre-LED blobs were `1bd363de…` (slot A) / `25788e43…` (slot B); the LED correction patched 10 bytes in place in each blob. |
 | `stock/handoff.sh` | `9dac9d90d46759fa39723b746fdc3b56` | the stock hook (slot-agnostic; calls `idu_guard`) |
 | `stock/rootkeep.sh` | `800e2291fd249650fcecce87ff36f50f` | stock root/SSH keeper; password read from `/configs/rootkeep.pw` (no baked default) |
-| `stock/install.sh`, `stock/fire-once.sh`, `stock/verify.sh`, `stock/uninstall.sh` | — | stock-side install/test/verify/uninstall helpers; installer selects slot A/B and checks the DTB token |
-| `mainline/handoff-ack`, `mainline/install.sh`, `mainline/uninstall.sh` | — | ack writer and installer |
+| `stock/install.sh`, `stock/fire-once.sh`, `stock/verify.sh`, `stock/uninstall.sh` | — | stock-side install/test/verify/uninstall helpers; for `AAP321NK_R_3.0` the installer accepts only slot A, validates the stock `mtd18`/`mtd19` layout, and checks the DTB's `ubi.mtd=rootfs` token |
+| `mainline/handoff-ack`, `mainline/install.sh`, `mainline/uninstall.sh` | — | ack writer and installer (ack writer is baked into Release `v1.1`+ images; the installer remains for previous builds and optional per-unit identity) |
 | `tools/*` | — | kernel extractor, splicer, DTB checker/patcher, console client, WiFi BDF fix |
 
 The QSEE analysis (service table at file offset `0x86b2c`, handler `0x4ac26ef8`, the one-shot flag
@@ -40,7 +40,10 @@ images, no vendor config volumes, no per-unit identity/backup files.
 
 * OpenWrt (GPL-2.0) — the mainline side is an OpenWrt build for this board; the port's DTS is
   derived from the vendor's device tree in the usual OpenWrt way.  Verified on `AAP321NK_R_3.0`
-  with mainline OpenWrt 6.18.52 (`r0-106ddcc`) extracted from slot A.
+  with mainline OpenWrt 6.18.52 (latest Release `v1.1`, `r0-ee41c9d`; originally verified with
+  `r0-106ddcc`) extracted from slot A. Release `v1.1`+ includes the baked-in `S00handoff-ack`
+  service and the automatic first-boot `S09aap321nk-wifi-bdf` vendor BDF installer; earlier builds
+  use `mainline/install.sh` and `tools/wifi-bdf-fix.sh` manually.
 * `tools/splice-pty.py` needs [pyelftools](https://github.com/eliben/pyelftools) (public domain /
   UPL) to run.
 * U-Boot 2016.01 is referenced only as behaviour (how it calls `0x0200010F`, what it puts in the

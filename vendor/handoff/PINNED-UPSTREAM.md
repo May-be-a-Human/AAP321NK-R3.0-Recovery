@@ -1,21 +1,32 @@
 # Pinned handoff snapshot for offline recovery
 
 This directory is a vendored copy of the public
-[`Rohith-Pillalamarri/AAP321NK-R3.0-Handoff`](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff)
-repository at pinned commit **`379f97e3aee6301b731a2871124ddf1ccc358b21`** (branch `AAP321NK-R3.0`).
+[`May-be-a-Human/AAP321NK-R3.0-Handoff`](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff)
+repository at pinned commit **`3cdfc888460d0922eef3082228e5d64283eeb714`** (branch `AAP321NK-R3.0`).
 It lets you reinstall or repair the slot-A handoff without network access. It is **not** needed for
 the `mtd19` stock restore itself; see [the stock recovery runbook](../../docs/03-STOCK-RECOVERY-RUNBOOK.md).
 
+> **Version note:** the vendored `kit/owrt_Image` is from the historical pre-v1.1 build
+> `r0-c2c86ed` (Actions run `52484191854`). That kernel does **not** include the Release v1.1
+> automatic first-boot BDF install or baked-in ack writer, so an offline reinstall with this
+> snapshot uses the previous-build manual method: `mainline/install.sh`, then
+> `tools/wifi-bdf-fix.sh` + reboot. **Release v1.1 and later (`r0-ee41c9d`+)** images install the
+> vendor BDFs automatically at first boot (`S09aap321nk-wifi-bdf`) and bake in `S00handoff-ack`;
+> for those images the mainline step is verify-only and `mainline/install.sh` is optional (only
+> for per-unit identity). See the pinned handoff README's "First-boot WiFi and handoff ack: two
+> methods" section.
+
 ## Provenance and changes
 
-- The 41 files in the pinned upstream tree were downloaded from GitHub's tarball for commit
-  `379f97e3aee6301b731a2871124ddf1ccc358b21` and matched the upstream Git blob IDs.
+- The 41 files in the pinned upstream tree were taken from commit
+  `3cdfc888460d0922eef3082228e5d64283eeb714` and matched the upstream Git blob IDs.
 - `kit/owrt_Image` is the arm64 OpenWrt kernel from Actions run
-  [`52484191854`](https://github.com/Rohith-Pillalamarri/Nokia-AAP321NK/actions/runs/52484191854),
+  [`52484191854`](https://github.com/May-be-a-Human/Nokia-AAP321NK/actions/runs/52484191854),
   artifact `AAP321NK-OpenWRT-v1.1` (`14,837,768` bytes,
   SHA-256 `ebff2a41b1b2b427cff69698f7a0949eba122cf18beedabdf76cc63753d902bc`). Upstream normally
   ignores it because the hash depends on the OpenWrt build; it is included here so the verified
-  slot-A handoff can be reinstalled offline.
+  slot-A handoff can be reinstalled offline. Note: that historical workflow artifact name
+  (`AAP321NK-OpenWRT-v1.1`) predates the GitHub Release `v1.1` (`r0-ee41c9d`).
 - `kit/owrt_Image` (normally gitignored and absent from upstream Git) was added, `vendor/handoff/.gitignore`
   was edited to allow tracking it, and this `PINNED-UPSTREAM.md` file was added. All other files are
   byte-identical to the pinned upstream tree.
@@ -34,7 +45,7 @@ the `mtd19` stock restore itself; see [the stock recovery runbook](../../docs/03
 | `kit/owrt_mem.dtb` (slot B — wrong for this unit) | `5beeb22c4fa76433116f94cbf91af5cf` | `f417621148997dccac363d84d91c1e140485da4b3a4fa9d34b69765957a682cc` |
 | `kit/owrt_Image` | `74fd0a71190b2e4ac1f5af0750a559b6` | `ebff2a41b1b2b427cff69698f7a0949eba122cf18beedabdf76cc63753d902bc` |
 | `stock/handoff.sh` | `9dac9d90d46759fa39723b746fdc3b56` | `22ed763b3764ca0bbd2ab8cf7b8a31e801b2832935ebcdf34dcebb5013048b58` |
-| `tools/wifi-bdf-fix.sh` | `cb24c358dc28d00a76591f36928d4bc3` | `c370f252e22387aa1c9f12c29bb2b02f32def811f6043200913f986ce3b9146c` |
+| `tools/wifi-bdf-fix.sh` | `7be8870010349e7fe9df6681f7c63ca6` | `f519674920803d97bacf14258bde77804d30915eadab1034675853607c605b2f` |
 
 From `vendor/handoff/`, `md5sum -c MANIFEST.md5` verifies the upstream-listed kit files. The
 repository-wide [`SHA256SUMS`](../../SHA256SUMS) verifies every vendored file, including
@@ -56,8 +67,14 @@ printf '%s\n' "$ROOTKEEP_PW" | ssh "$UNIT" 'IFS= read -r ROOTKEEP_PW; export ROO
 unset ROOTKEEP_PW
 
 # Mainline side: install the handoff-ack service.
+# Required for the vendored pre-v1.1 r0-c2c86ed kernel; optional (identity only) on Release v1.1+.
 scp -O -r vendor/handoff/mainline "$UNIT":/tmp/
 ssh "$UNIT" 'sh /tmp/mainline/install.sh /tmp'
+
+# Previous-build WiFi BDF fix (also required for the vendored pre-v1.1 kernel):
+scp -O vendor/handoff/tools/wifi-bdf-fix.sh "$UNIT":/tmp/
+ssh "$UNIT" 'sh /tmp/wifi-bdf-fix.sh'
+ssh "$UNIT" 'reboot'
 ```
 
 Pass slot argument **`A`**. Do not flash `mtd18` from the stock recovery runbook; that step belongs

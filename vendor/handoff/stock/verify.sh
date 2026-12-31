@@ -61,8 +61,8 @@ if [ -d "$K" ]; then
 	# The hand-off DTB must come from the MAINLINE tree.  A vendor-flavoured DTB (ess-switch /
 	# nss-dp nodes, no ethernet@) boots a kernel with NO Ethernet at all — that is a trap we hit
 	# for real (no ipq5018-gmac-dwmac probe, PHY "failed to get and enable RX clock", only `lo`).
-	# It must also be the LED-fixed blob and match the selected slot token (mainline DTB labels:
-	# slot A = mtd18 = rootfs; slot B = mtd19 = rootfs_1).
+	# It must also be the LED-fixed slot-A blob: mtd18 = rootfs in the mainline DTB.  On
+	# AAP321NK_R_3.0, mtd19 is Stock OS (mainline label rootfs_1) and is never written.
 	dtbchk() { # dtbchk <dtb> <label> <expected ubi.mtd token> <expected md5>
 		[ -e "$1" ] || return 0
 		why=""
@@ -86,18 +86,17 @@ if [ -d "$K" ]; then
 				"${1##*/}" "$2" "$tok" "$got"
 		else
 			printf '  %-20s BAD (%s): %s\n' "${1##*/}" "$2" "$why"
-			echo "      -> re-copy the shipped kit (or fix slot selection with stock/install.sh ... A|B)"
+			echo "      -> re-copy the shipped kit or re-run stock/install.sh /tmp A"
 		fi
 	}
 	SLOT=""
 	[ -r "$K/slot" ] && SLOT=$(tr -dc 'AB' < "$K/slot" 2>/dev/null | head -c1)
-	case "$SLOT" in
-		A) want_tok=rootfs;   want_md5=2a24e6293995ad92ec5e603e4a326ea6 ;;
-		*) SLOT=B; want_tok=rootfs_1; want_md5=5beeb22c4fa76433116f94cbf91af5cf ;;
-	esac
-	echo "  slot selection: $SLOT (owrt_mem.dtb must carry ubi.mtd=$want_tok)"
-	dtbchk "$K/owrt_mem.dtb" "slot-$SLOT" "$want_tok" "$want_md5"
-	dtbchk "$K/owrt_mem.slotA.dtb" "slot-A" rootfs 2a24e6293995ad92ec5e603e4a326ea6
+	if [ "$SLOT" = "A" ]; then
+		echo "  slot selection: A (owrt_mem.dtb must carry ubi.mtd=rootfs / mtd18)"
+	else
+		printf '  slot selection: %s BAD (AAP321NK_R_3.0 requires slot A; re-run stock/install.sh /tmp A)\n' "${SLOT:-MISSING}"
+	fi
+	dtbchk "$K/owrt_mem.dtb" "slot-A" rootfs 2a24e6293995ad92ec5e603e4a326ea6
 	check "$K/desc_blob.bin" 70efe97ba0dfd18960c73ca21f8ec72a
 	check "$K/pty_owrt2.ko" 9e30e1e8efef6d12a54ad823a6ac00be
 	check "$K/handoff.sh"   9dac9d90d46759fa39723b746fdc3b56

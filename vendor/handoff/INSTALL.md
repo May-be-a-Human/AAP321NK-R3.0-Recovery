@@ -9,24 +9,27 @@ and addresses are not unique across Airtel units; never assume a default.  Stock
 provisioned with a per-unit `ROOTKEEP_PW`; mainline root access comes from your OpenWrt image or
 overlay.  No default passwords are shipped in this repo.
 
-> **Which slot?**  OpenWrt must live in the **inactive** slot while stock keeps booting the
-> active one (`docs/INSTALL-slotA.md` covers the active-slot-B / `AAP321NK_R_3.0` case in full).
+> **`AAP321NK_R_3.0` layout — fixed for this repo:**
 >
-> | active stock slot | OpenWrt target slot | DTB | installer argument |
-> |---|---|---|---|
-> | **A** (original bench layout) | **B** = `mtd19`, mainline label `rootfs_1` | `kit/owrt_mem.dtb` (`ubi.mtd=rootfs_1`) | **`B`** |
-> | **B** (`AAP321NK_R_3.0`) | **A** = `mtd18`, mainline label `rootfs` | `kit/owrt_mem.slotA.dtb` (`ubi.mtd=rootfs`) | **`A`** |
+> - 🟧 **`mtd19` = Stock OS** (Nokia/Airtel/OpenWrt SNAPSHOT 19.x, active slot B). **Never write
+>   this partition.**
+> - 🟦 **`mtd18` = mainline OpenWrt** (slot A). Flash the matching factory image here first.
+> - Use **`SLOT=A`** and **`kit/owrt_mem.slotA.dtb`** (`ubi.mtd=rootfs`). This repo targets only
+>   this layout.
 >
-> Note the label trap: **stock's `/proc/mtd` puts `rootfs` on the active slot**, so on an
-> active-slot-B unit stock shows `mtd18 rootfs_1` and `mtd19 rootfs`, while the mainline handoff
-> DTB always labels `mtd18 rootfs` and `mtd19 rootfs_1`.  Determine the active slot by mtd
-> index and pass the matching installer argument:
+> **Label trap:** stock's `/proc/mtd` labels the *active* slot `rootfs`, so while stock is running
+> it shows `mtd18 rootfs_1` / `mtd19 rootfs`; the mainline DTB always labels `mtd18 rootfs` /
+> `mtd19 rootfs_1`. Select by **MTD number**, never by the `rootfs` / `rootfs_1` label alone:
 >
 > ```sh
 > ssh "$UNIT" 'grep -E "mtd(18|19):" /proc/mtd'
-> # mtd18 rootfs   (active A) -> put OpenWrt in slot B (mtd19), install with ... B
-> # mtd19 rootfs   (active B) -> put OpenWrt in slot A (mtd18), install with ... A
+> # while stock is running, expect: mtd18 ... "rootfs_1"   mtd19 ... "rootfs"
+> # any other result: STOP — do not flash or install anything.
 > ```
+>
+> The full flash procedure for `mtd18` is in
+> **[docs/INSTALL-slotA.md §1](docs/INSTALL-slotA.md#1--flash-openwrt-into-slot-a-mtd18-only)**.
+> Flash `mtd18` only; never flash `mtd19`, and never flash from mainline `sysupgrade`.
 
 ---
 
@@ -38,11 +41,11 @@ overlay.  No default passwords are shipped in this repo.
 |---|---|
 | AAP321NK (Nokia, IPQ5018) with stock firmware intact | `uname -r` → `5.4.213`, `uname -m` → `armv7l` |
 | root shell on stock | `ssh "$UNIT" 'id'` → `uid=0`; if not, install [`stock/rootkeep.sh`](stock/rootkeep.sh) first (see below) |
-| our arm64 OpenWrt already flashed in the **inactive** slot | `ubiattach -m <target-mtd>; ubinfo /dev/ubiN -a` → volumes `kernel`, `rootfs`, `rootfs_data` |
+| our arm64 OpenWrt already flashed in **`mtd18` (slot A)** | `ubiattach -m 18; ubinfo /dev/ubiN -a` → volumes `kernel`, `rootfs`, `rootfs_data` |
 
-The kit only *boots* OpenWrt; it does not flash it.  If the target slot's `rootfs` volume is not
-there yet, complete the OpenWrt port/flash step first (see `docs/INSTALL-slotA.md` for the slot-A
-procedure).  Never write the active stock slot.
+The kit only *boots* OpenWrt; it does not flash it.  Flash the matching factory image into
+**`mtd18` (slot A)** first, following **[docs/INSTALL-slotA.md §1](docs/INSTALL-slotA.md#1--flash-openwrt-into-slot-a-mtd18-only)**.
+Never write `mtd19` (Stock OS) or any other partition.
 
 **On the host**
 
@@ -68,14 +71,11 @@ minute because the stock boot regenerates `/tmp/shadow`.
 
 ## Phase 1 — artifacts
 
-The kernel Image is **not** shipped: extract it from the unit's own target-slot `kernel` volume
-(or take the matching arm64 Image from your OpenWrt build).  Use the same slot that holds
-OpenWrt: **mtd18 for slot A** (active-slot-B units such as `AAP321NK_R_3.0`) or **mtd19 for
-slot B** (active-slot-A units).
+The kernel Image is **not** shipped: extract it from **`mtd18` (slot A)** — the slot holding
+mainline OpenWrt (or take the matching arm64 Image from your OpenWrt build).
 
 ```sh
-# 1. dump the target slot's kernel volume (works from stock or mainline; reuses an existing attach)
-#    set M=18 for slot A, M=19 for slot B
+# 1. dump mtd18's (slot A) kernel volume (works from stock or mainline; reuses an existing attach)
 ssh "$UNIT" 'M=18; D=$(ubiattach -m $M 2>&1 | sed -n "s/.*UBI device number \([0-9]*\).*/\1/p"); \
   [ -n "$D" ] || for u in /sys/class/ubi/ubi[0-9]*; do [ -r "$u/mtd_num" ] && \
     [ "$(cat $u/mtd_num)" = "$M" ] && D=${u##*/ubi}; done; \
@@ -104,7 +104,7 @@ extracted it from, so it is intentionally not listed in `MANIFEST.md5`.
 # ssh does not forward local environment variables by default.  Read the per-unit stock
 # password locally (no echo) and pass it to the remote installer on stdin, so it is neither
 # committed nor visible in the remote process list:
-SLOT=A    # A for active-slot-B units (R3.0, OpenWrt in slot A); B for active-slot-A units
+SLOT=A    # AAP321NK_R_3.0: OpenWrt is in slot A / mtd18; never use slot B
 read -rs ROOTKEEP_PW && export ROOTKEEP_PW
 # (type the per-unit value at the prompt; do not use a default or reuse an old one)
 
@@ -116,9 +116,9 @@ unset ROOTKEEP_PW
 What the installer does:
 
 * copies the kit to `/opt/iduhandoff` (`user_data`, mtd22);
-* selects the DTB for the requested slot (`A` → `kit/owrt_mem.slotA.dtb`, `ubi.mtd=rootfs`;
-  `B` → `kit/owrt_mem.dtb`, `ubi.mtd=rootfs_1`), checks that it is the mainline LED-fixed DTB and
-  that its `ubi.mtd=` token matches the requested slot, and writes `/opt/iduhandoff/slot`;
+* selects the slot-A DTB (`kit/owrt_mem.slotA.dtb`, `ubi.mtd=rootfs`), checks that it is the
+  mainline LED-fixed DTB and that its `ubi.mtd=` token matches slot A, and writes
+  `/opt/iduhandoff/slot` as `A`. Any other slot request is rejected;
 * installs/refreshes the stock root keeper `/configs/rootkeep.sh`; it reads the per-unit stock
   password from `/configs/rootkeep.pw` (mode 0600, written from `ROOTKEEP_PW`).  If neither
   `ROOTKEEP_PW` nor an existing readable `/configs/rootkeep.pw` is present, the installer stops;
@@ -135,7 +135,7 @@ Check the installed selection and state:
 
 ```sh
 ssh "$UNIT" 'cat /opt/iduhandoff/slot; fw_printenv bootargs; ls /configs/handoff.off && echo DISARMED_OK'
-# slot should print A (or B); bootargs should end with " maxcpus=1"
+# slot must print A; bootargs should end with " maxcpus=1"
 ```
 
 Fire it once by hand — this is the whole mechanism, minus rc.local:
@@ -175,24 +175,68 @@ to arming until a manual fire works.
 
 ## Phase 3 — mainline half (do this in the same mainline session)
 
-The mainline root is a different filesystem, so copy the mainline half again (use the mainline
-address for `$UNIT` if it differs from stock):
+The mainline root is a different filesystem, so use the mainline address for `$UNIT` if it
+differs from stock. Choose the method matching the flashed
+[May-be-a-Human/Nokia-AAP321NK](https://github.com/May-be-a-Human/Nokia-AAP321NK) build.
+
+### Method A — Release v1.1 and later (`r0-ee41c9d`+): automatic, verify only
+
+`/etc/init.d/handoff-ack` (`S00`) is baked into the image and `S09aap321nk-wifi-bdf` installs the
+vendor WiFi board files from Stock's read-only `wifi_fw` volume before `ath11k` loads. **No
+`mainline/install.sh` and no `tools/wifi-bdf-fix.sh` + reboot are needed.** Verify on mainline:
+
+```sh
+ssh "$UNIT" 'dmesg | grep -E "handoff-ack|aap321nk-wifi-bdf|aap321nk-wifi-init"'
+ssh "$UNIT" 'ls -l /etc/aap321nk-wifi-bdf.done /etc/aap321nk-wifi-defaults-done'
+ssh "$UNIT" 'ls -l /lib/firmware/ath11k/IPQ5018/hw1.0/board.bin \
+  /lib/firmware/ath11k/QCN6122/hw1.0/board.bin'
+ssh "$UNIT" 'ls /lib/firmware/ath11k/IPQ5018/hw1.0/board-2.bin \
+  /lib/firmware/ath11k/QCN6122/hw1.0/board-2.bin 2>&1'
+ssh "$UNIT" 'iwinfo phy0-ap0 info | grep -E "ESSID|Mode|Tx-Power"; \
+  iwinfo phy1-ap0 info | grep -E "ESSID|Mode|Tx-Power"'
+```
+
+Expect `handoff-ack: bumped to <n>`, `aap321nk-wifi-bdf: vendor BDFs installed`, both `.done`
+markers, both `board.bin` files present, both `board-2.bin` paths reporting `No such file or
+directory`, and both radios up with the image's first-boot defaults (2.4 GHz `HE20`, configured
+25 dBm; 5 GHz `HE80`, configured 30 dBm). Confirm BDF activation from the board files, not the
+2.4 GHz number alone. `mainline/install.sh` remains optional only for installing/refreshing a
+per-unit `identity/odcpe.conf`; it is not required for the ack. Full verification and fallback:
+**[README — two methods](README.md#first-boot-wifi-and-handoff-ack-two-methods)**.
+
+### Method B — Previous builds (pre-v1.1, e.g. `r0-106ddcc`): manual
+
+Copy the mainline half again and run its installer if the image does not already provide
+`/etc/init.d/handoff-ack` (`S00`):
 
 ```sh
 scp -O -r mainline "$UNIT":/tmp/
 ssh "$UNIT" 'sh /tmp/mainline/install.sh /tmp'
 ```
 
-It installs `/etc/init.d/handoff-ack` + `S00` symlink, runs it once, and prints the counter it
-read back:
+It installs `/etc/init.d/handoff-ack` + `S00` symlink into the persistent overlay, runs it once,
+and prints the counter it read back:
 
 ```
 handoff-ack: bumped to 1
   handoff.ack = 1
 ```
 
-`/etc` here is the persistent overlay, so the service survives every future boot.  Each mainline
-boot bumps `/configs/handoff.ack`; that bump is the only proof the stock hook accepts.
+Each mainline boot bumps `/configs/handoff.ack`; that bump is the only proof the stock hook
+accepts.
+
+Previous builds also ship generic upstream WiFi board files that clamp TX power/range. After
+first boot into mainline OpenWrt, enable both radios in LuCI or `uci` if disabled, run
+`tools/wifi-bdf-fix.sh` on the mainline side, and reboot (required; `wifi reload` is not enough):
+
+```sh
+UNIT=root@<unit-ip>                    # mainline OpenWrt address
+scp -O tools/wifi-bdf-fix.sh "$UNIT":/tmp/
+ssh "$UNIT" 'sh /tmp/wifi-bdf-fix.sh'  # reads Stock mtd19 wifi_fw only; installs vendor BDFs
+ssh "$UNIT" 'reboot'
+```
+
+Full manual commands, rollback, and 160 MHz notes: **[docs/WIFI-POWER-FIX.md](docs/WIFI-POWER-FIX.md)**.
 
 ---
 
@@ -208,8 +252,9 @@ cp identity/odcpe.local.conf.example identity/odcpe.conf   # gitignored
 $EDITOR identity/odcpe.conf                                # fill in the matched set on your host
 ```
 
-`mainline/install.sh` copies it to `/etc/odcpe/odcpe.local.conf` when it sees it.  The scripts
-read the identity from the first of:
+If you run `mainline/install.sh` (required for the ack on previous builds; optional on Release
+v1.1+ for identity only), it copies the identity to `/etc/odcpe/odcpe.local.conf` when it sees
+it.  The scripts read the identity from the first of:
 
 | # | path | notes |
 |---|---|---|
@@ -292,11 +337,12 @@ sh mainline/uninstall.sh
 | hook runs but the box resets ~90 s later, `dmesg` has no `panic` | the TZ hang: fire failed; check staging hashes and that CPU1 was really offline |
 | `[fire] VERIFY MISMATCH` / `MISMATCH` in the log | staging clobbered or truncated — re-copy the kit from the host; `idu_guard` should prevent self-clobber, check it is the shipped hash |
 | `[guard] not enough free memory` or `[fire] ABORT: … child pages …` | `idu_guard` refused to stage into memory it could not protect; stop other stock load/reboot and retry, do not bypass the guard |
-| `dtbchk BAD` / `bootarg token ... != ...` in `stock/verify.sh` | wrong DTB for the selected slot — re-run `stock/install.sh /tmp A` (active-slot-B) or `... B` (active-slot-A) |
+| `dtbchk BAD` / `bootarg token ... != ...` in `stock/verify.sh` | wrong DTB or slot selection — re-run `stock/install.sh /tmp A` (the only valid slot for `AAP321NK_R_3.0`) |
 | mainline panics on CPU1 (`bad PC value`) | `maxcpus=1` missing from the stock bootargs (`fw_printenv bootargs`) |
 | mainline comes up with one CPU (`cpus: 0`) | something onlined CPU1 in stock before the fire; the hook had to park it, and an AArch32 `CPU_OFF` cannot be revived by AArch64 PSCI.  Leave CPU1 alone in stock |
-| mainline: `System is deadlocked on memory` | DTB declares too little RAM — use the shipped `owrt_mem.dtb` / `owrt_mem.slotA.dtb` (448 MB) |
-| mainline has no `root=` / drops to a panic | the DTB's `/chosen/bootargs` is wrong for the slot — use the matching shipped DTB (`rootfs` for slot A, `rootfs_1` for slot B) |
+| mainline: `System is deadlocked on memory` | DTB declares too little RAM — use the shipped `kit/owrt_mem.slotA.dtb` (448 MB), not a rebuilt DTB |
+| mainline has no `root=` / drops to a panic | the DTB's `/chosen/bootargs` is wrong — use the shipped slot-A DTB (`ubi.mtd=rootfs`, `mtd18`) |
+| accidentally wrote `mtd19` (Stock OS) and the unit bootloops | stop writing flash and follow **[AAP321NK-R3.0-Recovery](https://github.com/May-be-a-Human/AAP321NK-R3.0-Recovery)** |
 | `ssh: Connection refused` | you are talking to a different Airtel unit or the address changed between stock and mainline — check the neighbour table/MAC on your own link and the unit's LAN config |
 | mainline booted but `/etc` changes vanish | overlay not mounted (`mount \| grep overlay`); the target slot's `rootfs_data` volume must be present |
 | mainline: WAN stays unconfigured, `logread -e odcpe-wan` says *no identity configured* | expected on a fresh install — add the unit's identity (phase 3.5); afterwards `/etc/init.d/odcpe-wan restart` |

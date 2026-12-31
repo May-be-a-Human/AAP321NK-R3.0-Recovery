@@ -45,7 +45,7 @@ The target NAND is a **Winbond W25N04KWZEIR** serial NAND (SPI NAND, 512 MiB). T
   ```
 - [ ] Optional: Git for cloning and checksum verification. Optional: a browser with access to GitHub if you need to download the OpenWrt factory build artifact; the pinned handoff kit and verified mainline `owrt_Image` are already vendored in `vendor/handoff/` (see [its provenance note](../vendor/handoff/PINNED-UPSTREAM.md)), and none of these are required for the `mtd19` restore itself.
 - [ ] On Linux/macOS, Python 3.9+ with `python3-tk`/Tk and `pyserial` also works for the TFTP/split helpers; the lifeline GUI runs but Windows beeps are not available. Use the correct serial device such as `/dev/ttyUSB0` instead of `COMx`. The PowerShell network commands in this kit are the field-verified Windows procedure; if you use Linux/macOS, adapt the IP/DHCP commands for that OS and verify each step before proceeding.
-- [ ] A POSIX `sh` (inside the unit's OpenWrt) for `tools/wifi-bdf-fix.sh`; nothing needs to be installed from the internet on the router. The script uses the router's existing `ubiattach`/`mount`/`md5sum` tools.
+- [ ] A POSIX `sh` (inside the unit's OpenWrt) for the manual `tools/wifi-bdf-fix.sh` fallback on **previous builds** (including the vendored pre-v1.1 `r0-c2c86ed` kernel). Release v1.1+ (`r0-ee41c9d`+) images run their built-in `S09aap321nk-wifi-bdf` automatically, so no manual BDF copy is needed there. Nothing needs to be installed from the internet on the router; the script uses the router's existing `ubiattach`/`mount`/`md5sum` tools.
 
 Check Python, GUI and serial support:
 
@@ -157,7 +157,7 @@ If your wired NIC originally had a static LAN address, restore that exact addres
 | `tools/check_hashes.py` | verify repository files | Yes (in this repo) |
 | `tools/tftp_serve.py` | read-only TFTP server on wired WAN link | Yes (in this repo) |
 | `tools/uboot_lifeline.py`, `tools/watch_boot.py` | serial cue/command lifeline and read-only cue watcher | Yes (in this repo) |
-| `tools/wifi-bdf-fix.sh` | vendor BDF recovery on mainline side | Yes (in this repo) |
+| `tools/wifi-bdf-fix.sh` | manual vendor BDF recovery on mainline side for previous builds / fallback (Release v1.1+ installs BDFs automatically at first boot) | Yes (in this repo) |
 | Mainline OpenWrt root SSH credential / key | post-recovery verification and Wi-Fi fix | **No** |
 | Per-unit `ROOTKEEP_PW` (only if handoff reinstall is ever required) | stock root keeper setup | **No** |
 | Handoff kit vendored at [`vendor/handoff/`](../vendor/handoff/PINNED-UPSTREAM.md) (pinned commit plus verified `owrt_Image`) | **only** if handoff verification fails and reinstall is needed; not needed for the verified recovery | Public |

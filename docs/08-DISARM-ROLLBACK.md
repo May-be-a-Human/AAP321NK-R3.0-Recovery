@@ -71,7 +71,7 @@ or from mainline by mounting `cfg` as above and removing `/mnt/cfg/handoff.off`,
 
 After either change, verify with a cold power cycle and the serial console: disarmed boots stay in stock; armed boots show `iduhandoff: handing off to mainline in 4s` and then mainline Linux 6.18.52.
 
-> **Never** try to force stock by editing `BOOTCONFIG` (`mtd2`/`mtd3`) or by changing `mtd10` (`APPSBLENV`). The supported escape is the `handoff.off` flag. If the flag approach does not take effect, read `/configs/handoff.log` and the upstream [RECOVERY.md](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/RECOVERY.md).
+> **Never** try to force stock by editing `BOOTCONFIG` (`mtd2`/`mtd3`) or by changing `mtd10` (`APPSBLENV`). The supported escape is the `handoff.off` flag. If the flag approach does not take effect, read `/configs/handoff.log` and the upstream [RECOVERY.md](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/RECOVERY.md).
 
 ---
 
@@ -86,7 +86,7 @@ After either change, verify with a cold power cycle and the serial console: disa
 
 ## 8.4 Roll back the Wi-Fi BDF fix
 
-The BDF fix affects only two `board.bin` files in the mainline overlay and keeps originals in `/root/bdf-backup/`. Restore commands are in [Wi-Fi BDF fix §6.4](06-WIFI-BDF-FIX.md#64-roll-back-the-wi-fi-fix). After restoring, `sync`, `reboot`, and confirm the previous capped TX power (22 dBm on 5 GHz, 27 dBm on 2.4 GHz).
+The BDF fix affects only two `board.bin` files in the mainline overlay and keeps originals in `/root/bdf-backup/` (both the manual `tools/wifi-bdf-fix.sh` for previous builds and Release v1.1+'s automatic `S09aap321nk-wifi-bdf` use this same backup location/format). Restore commands are in [Wi-Fi BDF fix §6.4](06-WIFI-BDF-FIX.md#64-roll-back-the-wi-fi-fix). After restoring, `sync`, `reboot`, and confirm the previous capped TX power (22 dBm on 5 GHz, 27 dBm on 2.4 GHz). On Release v1.1+ the automatic installer's marker `/etc/aap321nk-wifi-bdf.done` would cause it to skip reinstalling on later boots; remove that marker if you intentionally want it to re-run, and remember a future slot-A reflash wipes the overlay and re-enables automatic install.
 
 Rolling back Wi-Fi does not touch `mtd19`, `mtd18`, `cfg`, or the handoff.
 

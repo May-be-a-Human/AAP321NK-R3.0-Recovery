@@ -1,6 +1,8 @@
 # Evidence 05 — Wi-Fi vendor BDF installation and TX-power verification
 
-Read-only checks on mainline OpenWrt on 2026-12-30 after running `tools/wifi-bdf-fix.sh` and rebooting. Test-AP SSID, passphrase, `/etc/config/wireless`, and client MACs are intentionally not copied into this repository.
+Historical read-only checks on mainline OpenWrt on 2026-12-30 (pre-v1.1 build `r0-c2c86ed`) after running the manual `tools/wifi-bdf-fix.sh` and rebooting. Test-AP SSID, passphrase, `/etc/config/wireless`, and client MACs are intentionally not copied into this repository.
+
+> **Current-image note:** Release v1.1 and later (`r0-ee41c9d`+) install the same vendor BDFs automatically on the first mainline boot via `S09aap321nk-wifi-bdf` (no manual script/reboot). The result below remains the expected verified end state: both vendor `board.bin` files present, both `board-2.bin` absent, and radios at full 30 dBm capability.
 
 ## A. Board files in the mainline overlay
 
@@ -46,7 +48,7 @@ $ ssh root@<unit-ip> 'iwinfo phy1-ap0 info | grep -E "Channel|HT Mode|Tx-Power|M
 | 2.4 GHz / `phy0-ap0` | Master (AP) | 1 (2.412 GHz) | HE20 | **30 dBm** |
 | 5 GHz / `phy1-ap0` | Master (AP) | 36 (5.180 GHz) | HE80 | **30 dBm** |
 
-For reference, the handoff project's [WIFI-POWER-FIX.md](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/WIFI-POWER-FIX.md) documents the generic-board baseline as **22 dBm on 5 GHz** and **27 dBm on 2.4 GHz**. Both radios on this unit now report 30 dBm.
+For reference, the handoff project's [WIFI-POWER-FIX.md](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/WIFI-POWER-FIX.md) documents the generic-board baseline as **22 dBm on 5 GHz** and **27 dBm on 2.4 GHz**. Both radios on this unit now report 30 dBm.
 
 ## C. Board-data errors in dmesg
 

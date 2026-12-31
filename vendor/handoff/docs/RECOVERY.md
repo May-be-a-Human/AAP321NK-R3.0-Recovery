@@ -97,12 +97,13 @@ with the per-unit `ROOTKEEP_PW` exported (no default is shipped).
   (`fw_printenv bootargs`); fix it in stock.
 * **It boots but has NO Ethernet (only `lo`)** — the hand-off DTB is vendor-flavoured: no
   `ipq5018-gmac-dwmac` probe, the PHY logs `failed to get and enable RX clock`, and an
-  `mdio_…: deferred probe` line appears. Check with `sh tools/make-dtb.sh check <dtb>` and use
-  the shipped `kit/owrt_mem{.slotA,}.dtb` — **never a DTB recompiled from `owrt_mem.dts`**.
-* **It panics with no `root=` / cannot mount root** — wrong DTB for the slot.  On active-slot-B
-  units (`AAP321NK_R_3.0`) OpenWrt is in slot A and needs `kit/owrt_mem.slotA.dtb`
-  (`ubi.mtd=rootfs`); on active-slot-A units it is in slot B and needs `kit/owrt_mem.dtb`
-  (`ubi.mtd=rootfs_1`).  Re-run `stock/install.sh /tmp A|B` and check `sh stock/verify.sh`.
+  `mdio_…: deferred probe` line appears. Check with
+  `sh tools/make-dtb.sh check kit/owrt_mem.slotA.dtb` and use the shipped
+  `kit/owrt_mem.slotA.dtb` — **never a DTB recompiled from `owrt_mem.dts`**.
+* **It panics with no `root=` / cannot mount root** — wrong DTB for the slot. On
+  `AAP321NK_R_3.0`, OpenWrt is in **slot A (`mtd18`)** and needs `kit/owrt_mem.slotA.dtb`
+  (`ubi.mtd=rootfs`). Re-run `stock/install.sh /tmp A` and check `sh stock/verify.sh`; the
+  installer rejects any other slot or a DTB with the wrong `ubi.mtd=` token.
 * **`rootfs_data` will not mount in stock** — expected, it is zstd-formatted by mainline
   (`UBIFS error: compressor "zstd" is not compiled in`).  Mainline itself is fine.
 * **Want mainline's overlay gone** (fresh config): in mainline `ubirmvol` / reformat from
@@ -119,9 +120,16 @@ with the per-unit `ROOTKEEP_PW` exported (no default is shipped).
    `mainline/uninstall.sh` while in mainline.
 2. Confirm `fw_printenv bootargs` no longer carries `maxcpus=1` (the original is in
    `/configs/bootargs.orig`).
-3. The **inactive** slot still holds our OpenWrt; it is simply never booted.  On active-slot-B
-   units that is slot A (`mtd18`), on active-slot-A units slot B (`mtd19`).  To reclaim the space
-   or reflash the vendor's image there, use U-Boot or the vendor's own flashing path — this kit
-   neither needs nor blocks it.  Never write the active stock slot; on active-slot-B units the
-   active slot B still holds the original stock firmware untouched and keeps booting it once
-   disarmed.
+3. The **inactive** slot still holds our OpenWrt in **slot A (`mtd18`)**; it is simply never
+   booted once disarmed. To reclaim the space or reflash a vendor image there, use U-Boot or the
+   vendor's own flashing path — this kit neither needs nor blocks it. **Never write `mtd19`
+   (Stock OS, active slot B):** it still holds the original stock firmware untouched and keeps
+   booting it once disarmed.
+
+## 8. If `mtd19` (Stock OS) was accidentally overwritten
+
+This kit never writes `mtd19`, but an external OpenWrt-side write to the stock partition can
+leave active slot B unbootable. Stop making flash writes and follow the dedicated
+**[AAP321NK-R3.0-Recovery](https://github.com/May-be-a-Human/AAP321NK-R3.0-Recovery)** method for
+the `mtd19`-only stock U-Boot/TFTP restore and bootloop troubleshooting. Do not use `mtd write`
+or `ubiformat` from OpenWrt to restore Stock OS.

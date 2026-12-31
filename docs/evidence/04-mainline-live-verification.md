@@ -52,8 +52,8 @@ ubi1_0=user_data
 | Overlay | `/overlay` on UBI volume `rootfs_data` | `/dev/ubi0_2 on /overlay type ubifs` and overlayfs root |
 | `/opt` | UBI `user_data`, holding `/opt/iduhandoff` | `/dev/ubi1_0 on /opt type ubifs` |
 | Slot marker | `A` | `A` |
-| Slot-A DTB | SHA-256 `4cbdadb7…61aaa4` | matches `kit/owrt_mem.slotA.dtb` from handoff commit `379f97e` |
-| Handoff script | SHA-256 `22ed763b…3048b58` | matches `stock/handoff.sh` from handoff commit `379f97e` |
+| Slot-A DTB | SHA-256 `4cbdadb7…61aaa4` | matches `kit/owrt_mem.slotA.dtb` from handoff commit `379f97e` (historical pin at recovery time; unchanged in the current pinned `3cdfc88` snapshot) |
+| Handoff script | SHA-256 `22ed763b…3048b58` | matches `stock/handoff.sh` from handoff commit `379f97e` (historical pin at recovery time; unchanged in the current pinned `3cdfc88` snapshot) |
 | Handoff kernel | SHA-256 `ebff2a41…53d902bc` | matches `owrt_Image` from OpenWrt Actions run `52484191854` |
 | Handoff ack service | `/etc/init.d/handoff-ack` present | present |
 | UBI volumes | kernel, rootfs, rootfs_data, user_data | `ubi0_0=kernel`, `ubi0_1=rootfs`, `ubi0_2=rootfs_data`, `ubi1_0=user_data` |

@@ -2,8 +2,9 @@
 a627fc2bf0c10d4e42a2417f7fc51757  kit/idu_guard
 # hand-off DTBs (MAINLINE tree: ethernet@39c00000/39d00000 present, no vendor ess-switch/nss-dp
 # nodes; 448 MB /memory; LEDs colour-corrected 2026-12-17: GPIO12 blue:wan, GPIO10 red:lan):
-# slot B (ubi.mtd=rootfs_1) is the legacy/active-slot-A blob; slot A (ubi.mtd=rootfs) is for
-# active-slot-B units such as AAP321NK_R_3.0.  They differ only in that bootargs token.
+# AAP321NK_R_3.0 uses kit/owrt_mem.slotA.dtb ONLY (ubi.mtd=rootfs, boots slot A / mtd18).
+# kit/owrt_mem.dtb (ubi.mtd=rootfs_1) is the legacy slot-B blob kept for reference only;
+# do not install it on AAP321NK_R_3.0.  They differ only in that bootargs token.
 5beeb22c4fa76433116f94cbf91af5cf  kit/owrt_mem.dtb
 2a24e6293995ad92ec5e603e4a326ea6  kit/owrt_mem.slotA.dtb
 70efe97ba0dfd18960c73ca21f8ec72a  kit/desc_blob.bin

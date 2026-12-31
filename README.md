@@ -120,7 +120,7 @@ Use only the circled pins **TXD**, **RXD**, and **GND**. The adapter must be con
 3. **[Stock recovery runbook](docs/03-STOCK-RECOVERY-RUNBOOK.md)** — split the verified stock backup, start TFTP + lifeline, catch `IPQ5018#`, erase/write four chunks, verify readback, reset.
 4. **[U-Boot lifeline details](docs/04-UBOOT-LIFELINE.md)** — serial cues, RAM-only U-Boot commands, command-injection discipline.
 5. **[Handoff verification](docs/05-HANDOFF-VERIFY.md)** — confirm stock clean boot → handoff → mainline, slot-A DTB, overlay and `/opt`.
-6. **[Wi-Fi BDF fix](docs/06-WIFI-BDF-FIX.md)** — install vendor board files from the stock `wifi_fw` volume and verify 30 dBm on both radios.
+6. **[Wi-Fi BDF fix](docs/06-WIFI-BDF-FIX.md)** — Release v1.1+ (`r0-ee41c9d`+) images install vendor board files automatically at first boot (`S09aap321nk-wifi-bdf`); verify only. Previous builds (including the vendored `r0-c2c86ed` kernel) use the manual script from the stock `wifi_fw` volume and require a reboot. Verify vendor board files/absence of `board-2.bin` and full 30 dBm TX power.
 7. **[Troubleshooting](docs/07-TROUBLESHOOTING.md)** and **[Disarm / rollback](docs/08-DISARM-ROLLBACK.md)** — failure signatures, keeping the unit in stock, undoing Wi-Fi changes.
 8. **[Artifacts and links](docs/09-ARTIFACTS-AND-LINKS.md)** — verified stock chunk table, OpenWrt build/artifact links, handoff repository links and hashes. The safe public handoff kit is vendored offline in [`vendor/handoff/`](vendor/handoff/PINNED-UPSTREAM.md).
 9. **[Verification evidence](docs/10-EVIDENCE.md)** — sanitized command/CRC excerpts from the actual recovery.
@@ -228,13 +228,13 @@ Then follow [docs/03-STOCK-RECOVERY-RUNBOOK.md](docs/03-STOCK-RECOVERY-RUNBOOK.m
 
 | Resource | Location |
 |---|---|
-| Mainline OpenWrt source / build repo | <https://github.com/Rohith-Pillalamarri/Nokia-AAP321NK> (branch `AAP321NK`, verified head `c2c86eda4418d4b40f3689f8357c3afc83293fef`) |
-| OpenWrt build workflow | <https://github.com/Rohith-Pillalamarri/Nokia-AAP321NK/actions/workflows/build-aap321nk.yml> |
-| OpenWrt Actions run used here | <https://github.com/Rohith-Pillalamarri/Nokia-AAP321NK/actions/runs/52484191854> (`r0-c2c86ed`, artifact `AAP321NK-OpenWRT-v1.1`) |
-| Handoff repository | <https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff> (branch `AAP321NK-R3.0`, verified head `379f97e3aee6301b731a2871124ddf1ccc358b21`) |
-| Slot-A install runbook (pinned) | <https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/INSTALL-slotA.md> |
-| Handoff recovery notes (pinned) | <https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/RECOVERY.md> |
-| Wi-Fi power fix upstream doc (pinned) | <https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff/blob/379f97e3aee6301b731a2871124ddf1ccc358b21/docs/WIFI-POWER-FIX.md> |
+| Mainline OpenWrt source / build repo | <https://github.com/May-be-a-Human/Nokia-AAP321NK> (branch `AAP321NK`; current head verified 2026-12-31 as `ee41c9d48452442c018421259e513b96b73a51d4`, Release [`v1.1`](https://github.com/May-be-a-Human/Nokia-AAP321NK/releases/tag/v1.1)) |
+| OpenWrt build workflow | <https://github.com/May-be-a-Human/Nokia-AAP321NK/actions/workflows/build-aap321nk.yml> |
+| OpenWrt Actions run used here (historical, pre-v1.1) | <https://github.com/May-be-a-Human/Nokia-AAP321NK/actions/runs/52484191854> (`r0-c2c86ed`, artifact `AAP321NK-OpenWRT-v1.1`; older than the GitHub Release `v1.1`) |
+| Handoff repository | <https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff> (branch `AAP321NK-R3.0`, verified head `3cdfc888460d0922eef3082228e5d64283eeb714`) |
+| Slot-A install runbook (pinned) | <https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/INSTALL-slotA.md> |
+| Handoff recovery notes (pinned) | <https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/RECOVERY.md> |
+| Wi-Fi power fix upstream doc (pinned) | <https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff/blob/3cdfc888460d0922eef3082228e5d64283eeb714/docs/WIFI-POWER-FIX.md> |
 
 Full checksums and artifact details are in [docs/09-ARTIFACTS-AND-LINKS.md](docs/09-ARTIFACTS-AND-LINKS.md).
 
@@ -247,10 +247,10 @@ Only safe, public recovery files are committed:
 | Location | What it contains | When it is needed |
 |---|---|---|
 | `tools/` | `split_mtd19.py`, `uboot_lifeline.py`, `watch_boot.py`, `tftp_serve.py`, `wifi-bdf-fix.sh`, `check_hashes.py` | Always for host-side staging/lifeline and Wi-Fi fix |
-| [`vendor/handoff/`](vendor/handoff/PINNED-UPSTREAM.md) | Pinned public handoff snapshot from commit `379f97e`: slot-A/slot-B DTBs, `owrt_Image`, stock/mainline install/uninstall/verify scripts, payload, device helpers and build tools | Optional, only if handoff verification fails and reinstall is required |
+| [`vendor/handoff/`](vendor/handoff/PINNED-UPSTREAM.md) | Pinned public handoff snapshot from commit `3cdfc88` (2026-12-31): slot-A/slot-B DTBs, pre-v1.1 `owrt_Image` (`r0-c2c86ed`), stock/mainline install/uninstall/verify scripts, payload, device helpers and build tools | Optional, only if handoff verification fails and reinstall is required. The vendored kernel predates Release v1.1, so offline reinstall uses the previous-build manual ack/BDF method (`mainline/install.sh` + `tools/wifi-bdf-fix.sh` + reboot); Release v1.1+ (`r0-ee41c9d`+) images run ack/BDF automatically at first boot |
 | `docs/` | Runbook, flash map, port-switch table, failed attempts, sanitized photos and evidence | Reference |
 
-The 41 files from the pinned upstream tree are byte-identical to upstream; this repository only edits `vendor/handoff/.gitignore` (to allow tracking the kernel), adds the public `kit/owrt_Image`, and adds the provenance note. Verify with `cd vendor/handoff && md5sum -c MANIFEST.md5` and with the repository-wide `python tools/check_hashes.py`.
+The 41 files from the pinned upstream tree (commit `3cdfc88`) are byte-identical to upstream; this repository only edits `vendor/handoff/.gitignore` (to allow tracking the kernel), adds the public pre-v1.1 `kit/owrt_Image`, and adds the provenance note. Verify with `cd vendor/handoff && md5sum -c MANIFEST.md5` and with the repository-wide `python tools/check_hashes.py`.
 
 ## What is intentionally not in this repository
 
@@ -266,4 +266,4 @@ Use [docs/09-ARTIFACTS-AND-LINKS.md](docs/09-ARTIFACTS-AND-LINKS.md) to obtain o
 
 ## License and provenance
 
-GPL-2.0; see [LICENSE](LICENSE). The recovery procedure, helper scripts, handoff flow and Wi-Fi BDF fix were developed for and verified on this AAP321NK_R_3.0 unit. The Wi-Fi script and handoff design originate from the public [AAP321NK-R3.0-Handoff](https://github.com/Rohith-Pillalamarri/AAP321NK-R3.0-Handoff) project; its pinned public snapshot is vendored under [`vendor/handoff/`](vendor/handoff/PINNED-UPSTREAM.md) with its own [GPL-2.0 license](vendor/handoff/LICENSE). Vendor firmware, Qualcomm board data, BDF files, trademarks and other third-party material remain the property of their respective owners and are not redistributed here. This project is unofficial and unaffiliated with those owners; see the [disclaimer and legal notice](#disclaimer-and-legal-notice).
+GPL-2.0; see [LICENSE](LICENSE). The recovery procedure, helper scripts, handoff flow and Wi-Fi BDF fix were developed for and verified on this AAP321NK_R_3.0 unit. The Wi-Fi script and handoff design originate from the public [AAP321NK-R3.0-Handoff](https://github.com/May-be-a-Human/AAP321NK-R3.0-Handoff) project; its pinned public snapshot is vendored under [`vendor/handoff/`](vendor/handoff/PINNED-UPSTREAM.md) with its own [GPL-2.0 license](vendor/handoff/LICENSE). Vendor firmware, Qualcomm board data, BDF files, trademarks and other third-party material remain the property of their respective owners and are not redistributed here. This project is unofficial and unaffiliated with those owners; see the [disclaimer and legal notice](#disclaimer-and-legal-notice).

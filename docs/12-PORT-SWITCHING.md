@@ -143,9 +143,9 @@ Do this **after** serial confirms mainline (or disarmed stock) has booted, and *
 
 ## 12.5 Wi-Fi BDF fix and post-fix reboot — no port switch
 
-The [Wi-Fi BDF fix](06-WIFI-BDF-FIX.md) is performed over the same LAN connection. When you run `reboot` on mainline, the unit again boots stock then hands off to mainline. Keep the cable on **LAN** and leave the laptop wired NIC on DHCP; wait 2–3 minutes and reconnect to `<unit-ip>`. There is **no** WAN/LAN switch and no need to return to WAN.
+The [Wi-Fi BDF fix](06-WIFI-BDF-FIX.md) for previous builds (including the vendored `r0-c2c86ed` kernel) is performed over the same LAN connection. When you run `reboot` on mainline, the unit again boots stock then hands off to mainline. Keep the cable on **LAN** and leave the laptop wired NIC on DHCP; wait 2–3 minutes and reconnect to `<unit-ip>`. There is **no** WAN/LAN switch and no need to return to WAN. On Release v1.1+ (`r0-ee41c9d`+) the BDF install is automatic at first boot (`S09aap321nk-wifi-bdf`), so no manual BDF reboot step is required — just verify on LAN.
 
-If `board.bin` verification fails after reboot, reconnect over LAN and repeat the BDF script; do not change ports or touch `mtd19`.
+If `board.bin` verification fails after a manual reboot on a previous build, reconnect over LAN and repeat the BDF script; do not change ports or touch `mtd19`. On Release v1.1+, check `dmesg | grep aap321nk-wifi-bdf` and let the automatic retry run on next boot; the unit still boots with generic Wi-Fi limits rather than failing to boot.
 
 ---
 

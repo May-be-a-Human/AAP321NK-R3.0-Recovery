@@ -482,7 +482,7 @@ If the handoff is disarmed, use the stock OS LAN address and credentials instead
 
 ### 11.3 Wi-Fi BDF (if not already fixed)
 
-Keep the cable on **LAN**; there is no further port switch. If both radios are present at 30 dBm already, nothing to do. Otherwise follow [Wi-Fi BDF fix](06-WIFI-BDF-FIX.md). The `reboot` at the end of that fix is performed with the cable still on LAN and the wired NIC on DHCP; no WAN move is needed.
+Keep the cable on **LAN**; there is no further port switch. **Release v1.1+ (`r0-ee41c9d`+):** `S09aap321nk-wifi-bdf` installs the vendor BDFs automatically at first boot; verify both `board.bin` files exist, both `board-2.bin` paths are absent, both `/etc/aap321nk-wifi-bdf.done` and `/etc/aap321nk-wifi-defaults-done` exist, and the radios show full TX power — no manual script/reboot needed. **Previous builds (including the vendored `r0-c2c86ed` kernel):** if both radios are present at 30 dBm already, nothing to do; otherwise follow [Wi-Fi BDF fix](06-WIFI-BDF-FIX.md). The `reboot` at the end of that manual fix is performed with the cable still on LAN and the wired NIC on DHCP; no WAN move is needed.
 
 ### 11.4 Host cleanup
 
